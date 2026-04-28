@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="game.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      setupCanvas();
+      const g = new CandyCrushGame();
+      g._startLevel();
+      g._render();
+      // Export PNG data URL for verification
+      window.__boardPng = canvas.toDataURL('image/png');
+    });
+  </script>
+</head>
+<body>
+  <canvas id="gameBoard"></canvas>
+  <div id="overlay" class="hidden"></div>
+  <div id="scoreDisplay"></div>
+  <div id="movesDisplay"></div>
+  <div id="progressFill"></div>
+  <div id="targetDisplay"></div>
+  <div id="levelLabel"></div>
+  <div id="overlayTitle"></div>
+  <div id="overlaySubtitle"></div>
+  <div id="overlayStats"></div>
+  <div id="finalScore"></div>
+  <div id="finalTarget"></div>
+  <div id="finalCombos"></div>
+  <div id="startBtn"></div>
+<script>
+  // Ensure all IDs exist for game initialization
+  ['hammerCount','shuffleCount','bombCount','colorbombCount'].forEach(id=>{
+    const el = document.createElement('span'); el.id = id; document.body.appendChild(el);
+  });
+</script>
+</body>
+</html>

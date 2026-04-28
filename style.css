@@ -1,0 +1,359 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0d1117;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ─── GAME CONTAINER (Phase B: flex row desktop, column mobile) ─── */
+.game-container {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  max-width: 100vw;
+  width: 100%;
+  justify-content: center;
+}
+
+/* ─── HUD PANEL (left rail) ─── */
+.hud-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 140px;
+  flex-shrink: 0;
+}
+
+.hud-panel .hud-block {
+  background: linear-gradient(180deg, rgba(128,0,128,0.8), rgba(75,0,130,0.95));
+  border: 2px solid rgba(255,105,180,0.5);
+  border-radius: 20px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+.hud-panel .hud-label {
+  color: rgba(200,150,255,0.9);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-shadow: 0 -1px 0 rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.3);
+  margin-bottom: 4px;
+}
+
+.hud-panel .hud-value {
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 800;
+}
+
+.hud-panel .hud-value.score-val {
+  color: #ff1493;
+  text-shadow: 0 0 10px rgba(255,20,147,0.8), 0 0 20px rgba(255,20,147,0.4);
+}
+
+.hud-panel .hud-value.moves-val {
+  color: #00ffff;
+  text-shadow: 0 0 10px rgba(0,255,255,0.8), 0 0 20px rgba(0,255,255,0.4);
+}
+
+.hud-panel .hud-value.level-val {
+  color: #ff69b4;
+  text-shadow: 0 0 10px rgba(255,105,180,0.6);
+  font-size: clamp(14px, 2vw, 20px);
+}
+
+/* ─── PROGRESS (inside hud-block) ─── */
+.progress-track {
+  width: 100%;
+  height: 20px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 6px 0;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff1493, #ff6b9d, #ff69b4);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 8px rgba(255,20,147,0.6);
+}
+
+.progress-track.glow {
+  box-shadow: 0 0 12px rgba(255,20,147,0.4), inset 0 0 8px rgba(255,255,255,0.1);
+}
+
+.target {
+  color: rgba(255,255,255,0.7);
+  font-size: 10px;
+}
+
+/* ─── BOARD PANEL (center) ─── */
+.board-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 12px;
+}
+
+.board-panel canvas {
+  border-radius: 20px;
+  border: 2px solid rgba(255,105,180,0.4);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+  touch-action: none;
+  background: transparent;
+}
+
+/* ─── POWER-UP BAR (bottom) ─── */
+.powerup-bar {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.powerup-btn {
+  background: linear-gradient(180deg, rgba(60,0,80,0.8), rgba(30,0,50,0.9));
+  border: 2px solid rgba(255,105,180,0.4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.2s;
+  min-width: 60px;
+}
+
+.powerup-btn:hover, .powerup-btn:active {
+  border-color: #ff1493;
+  box-shadow: 0 0 16px rgba(255,20,147,0.6);
+  transform: scale(1.05);
+}
+
+.powerup-icon { font-size: 24px; }
+
+.powerup-count {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 0 6px rgba(255,255,255,0.5);
+}
+
+/* ─── FX-LAYER (fixed overlay for DOM FX) ─── */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  overflow: hidden;
+}
+
+/* ─── SCORE POPUP ─── */
+.score-pop {
+  position: fixed;
+  pointer-events: none;
+  color: #ff1493;
+  font-size: 28px;
+  font-weight: 800;
+  text-shadow: 0 0 10px rgba(255,20,147,0.8);
+  animation: scorePop 0.8s ease-out forwards;
+  z-index: 50;
+}
+
+@keyframes scorePop {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-60px) scale(1.5); }
+}
+
+/* Tier styles */
+.score-pop.tier-yellow {
+  color: #ffeb3b;
+  font-size: 32px;
+  text-shadow: 0 0 12px rgba(255,235,59,0.8);
+}
+
+.score-pop.tier-orange {
+  color: #ff9500;
+  font-size: 36px;
+  text-shadow: 0 0 14px rgba(255,149,0,0.9);
+  animation: scorePopOrange 1s ease-out forwards;
+}
+
+@keyframes scorePopOrange {
+  0% { opacity: 1; transform: translateY(0) scale(0.8); }
+  30% { transform: translateY(-10px) scale(1.3); }
+  60% { transform: translateY(-30px) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.6); }
+}
+
+.score-pop.tier-pink {
+  color: #ff1493;
+  font-size: 42px;
+  text-shadow: 0 0 20px rgba(255,20,147,1), 0 0 40px rgba(255,20,147,0.6);
+  animation: scorePopPink 1.2s ease-out forwards;
+}
+
+@keyframes scorePopPink {
+  0% { opacity: 1; transform: translateY(0) scale(0.6); }
+  20% { transform: translateY(-15px) scale(1.4); }
+  50% { transform: translateY(-40px) scale(1.1); }
+  80% { transform: translateY(-60px) scale(1.3); }
+  100% { opacity: 0; transform: translateY(-80px) scale(1.8); }
+}
+
+/* ─── OVERLAY (stays above everything) ─── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(30,0,60,0.95), rgba(10,0,20,0.98));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  animation: fadeIn 0.3s ease;
+}
+
+.overlay.hidden { display: none; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.overlay-content {
+  text-align: center;
+  padding: 40px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(128,0,128,0.3), rgba(75,0,130,0.2));
+  border: 2px solid rgba(255,105,180,0.3);
+  box-shadow: 0 0 60px rgba(128,0,128,0.3);
+}
+
+.overlay-content h1 {
+  color: #ff69b4;
+  font-size: clamp(28px, 8vw, 48px);
+  text-shadow: 0 0 20px rgba(255,105,180,0.6);
+  margin-bottom: 8px;
+}
+
+.overlay-content p {
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 24px;
+}
+
+.overlay-stats {
+  margin-bottom: 24px;
+  color: rgba(255,255,255,0.8);
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  font-size: 16px;
+}
+
+.stat-row span:last-child {
+  color: #ff1493;
+  font-weight: 700;
+  text-shadow: 0 0 6px rgba(255,20,147,0.5);
+}
+
+.start-btn {
+  background: linear-gradient(180deg, #ff1493, #c44dff);
+  border: none;
+  border-radius: 20px;
+  padding: 16px 60px;
+  color: white;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 20px rgba(255,20,147,0.5);
+  transition: all 0.2s;
+  letter-spacing: 2px;
+}
+
+.start-btn:hover, .start-btn:active {
+  transform: scale(1.05);
+  box-shadow: 0 6px 30px rgba(255,20,147,0.7);
+}
+
+/* ─── MOBILE (max-width: 599px) ─── */
+@media (max-width: 599px) {
+  .game-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .hud-panel {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+    min-width: unset;
+  }
+
+  .hud-panel .hud-block {
+    padding: 10px 14px;
+    flex: 1;
+    min-width: 80px;
+    border-radius: 16px;
+  }
+
+  .board-panel {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .powerup-bar {
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .powerup-btn {
+    padding: 8px 12px;
+    min-width: 54px;
+    border-radius: 12px;
+  }
+
+  .powerup-icon { font-size: 20px; }
+  .powerup-count { font-size: 14px; }
+}
+
+/* ─── SMALL MOBILE ─── */
+@media (max-width: 400px) {
+  .hud-panel .hud-block { padding: 8px 10px; min-width: 65px; }
+  .hud-panel .hud-label { font-size: 8px; }
+  .hud-panel .hud-value { font-size: 18px; }
+  .progress-track { height: 16px; }
+}

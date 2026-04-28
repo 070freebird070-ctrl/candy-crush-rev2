@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Candy Crush Revival</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-container" id="gameLayout">
+    <!-- Left HUD Rail -->
+    <div class="hud-panel" id="hudPanel">
+      <div class="hud-block score-block">
+        <span class="hud-label">SCORE</span>
+        <span class="hud-value score-val" id="scoreDisplay">0</span>
+      </div>
+      <div class="hud-block moves-block">
+        <span class="hud-label">MOVES</span>
+        <span class="hud-value moves-val" id="movesDisplay">30</span>
+      </div>
+      <div class="hud-block level-block">
+        <span class="hud-label" id="levelLabel">LEVEL 1</span>
+        <span class="hud-value level-val" id="targetDisplay">Target: 500</span>
+      </div>
+    </div>
+
+    <!-- Center Board Panel -->
+    <div class="board-panel" id="boardPanel">
+      <div class="progress-panel">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+      <canvas id="gameBoard"></canvas>
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+  </div>
+
+  <!-- Power-up Bar -->
+  <div class="powerup-bar">
+    <button class="powerup-btn" data-type="hammer" title="Hammer: Remove one candy">
+      <span class="powerup-icon">🔨</span>
+      <span class="powerup-count" id="hammerCount">3</span>
+    </button>
+    <button class="powerup-btn" data-type="shuffle" title="Shuffle remaining candies">
+      <span class="powerup-icon">🔀</span>
+      <span class="powerup-count" id="shuffleCount">2</span>
+    </button>
+    <button class="powerup-btn" data-type="bomb" title="Bomb: Clear 3×3 area">
+      <span class="powerup-icon">💣</span>
+      <span class="powerup-count" id="bombCount">2</span>
+    </button>
+    <button class="powerup-btn" data-type="colorbomb" title="Color Bomb: Clear all of one color">
+      <span class="powerup-icon">🌈</span>
+      <span class="powerup-count" id="colorbombCount">2</span>
+    </button>
+  </div>
+
+  <!-- Start / Win / Lose Overlay -->
+  <div class="overlay" id="overlay">
+    <div class="overlay-content">
+      <h1 id="overlayTitle">CANDY CRUSH</h1>
+      <p id="overlaySubtitle">Press START to play</p>
+      <div class="overlay-stats" id="overlayStats" style="display:none">
+        <div class="stat-row"><span>SCORE</span><span id="finalScore">0</span></div>
+        <div class="stat-row"><span>TARGET</span><span id="finalTarget">0</span></div>
+        <div class="stat-row"><span>COMBOS</span><span id="finalCombos">0</span></div>
+      </div>
+      <button class="start-btn" id="startBtn">START</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+  <script>
+  // fallback: if game didn't init (DOMContentLoaded already fired), init now
+  if (typeof game === 'undefined' || !game) {
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setupCanvas();
+      game = new CandyCrushGame();
+      game.state = 'start';
+      game.overlay.classList.remove('hidden');
+      game._render();
+    }
+  }
+  // expose start helper for automated testing
+  window._forceStart = function() {
+    if (!game) { setupCanvas(); game = new CandyCrushGame(); }
+    game.start();
+  };
+  </script>
+</body>
+</html>

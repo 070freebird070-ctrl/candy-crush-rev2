@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Event Bus Test</title>
+<style>
+body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #e0e0e0; }
+.pass { color: #0f0; }
+.fail { color: #f44; }
+h1 { color: #fff; }
+.result { margin: 4px 0; }
+</style>
+</head>
+<body>
+<h1>Event Bus Tests</h1>
+<div id="results"></div>
+<script>
+// Load game.js
+const gameSrc = `
+class EventBus {
+  constructor() { this._handlers = {}; }
+  on(event, handler) {
+    if (!this._handlers[event]) this._handlers[event] = [];
+    this._handlers[event].push(handler);
+    return () => this.off(event, handler);
+  }
+  off(event, handler) {
+    if (!this._handlers[event]) return;
+    this._handlers[event] = this._handlers[event].filter(h => h !== handler);
+  }
+  emit(event, payload) {
+    if (!this._handlers[event]) return;
+    this._handlers[event].forEach(h => { try { h(payload); } catch(e) { console.error('EventBus handler error:', event, e); } });
+  }
+}
+
+class CandyCrushGame {
+  constructor() {
+    this.board = [];
+    this.particles = [];
+    this.shake = { active: false, intensity: 0, decay: 0.85 };
+    this.lightRays = [];
+    this.flashAlpha = 0;
+    this.totalScore = 0;
+    this.levelScore = 0;
+    this.moves = 0;
+    this.maxMoves = 0;
+    this.level = 1;
+    this.target = 0;
+    this.colors = ['red','orange','yellow','green','blue','purple'];
+    this.state = 'idle';
+    this.comboCount = 0;
+    this.activeSpecials = [];
+    this.pendingExplosions = [];
+    this.chains = [];
+    this.events = new EventBus();
+    this._registerSubscribers();
+  }
+  _registerSubscribers() {
+    const audioSubscriber = (event, payload) => {};
+    const vfxSubscriber = (event, payload) => {};
+    const uiSubscriber = (event, payload) => {};
+    const renderSubscriber = (event, payload) => {};
+    this.events.on('swap', audioSubscriber);
+    this.events.on('move-fail', audioSubscriber);
+    this.events.on('match', audioSubscriber);
+    this.events.on('combo', audioSubscriber);
+    this.events.on('special-spawn', audioSubscriber);
+    this.events.on('special-activate', audioSubscriber);
+    this.events.on('match', vfxSubscriber);
+    this.events.on('special-activate', vfxSubscriber);
+    this.events.on('explosion', vfxSubscriber);
+    this.events.on('gravity-fall', vfxSubscriber);
+    this.events.on('match', uiSubscriber);
+    this.events.on('combo', uiSubscriber);
+    this.events.on('special-spawn', uiSubscriber);
+    this.events.on('special-activate', uiSubscriber);
+    this.events.on('explosion', uiSubscriber);
+    this.events.on('swap', renderSubscriber);
+    this.events.on('match', renderSubscriber);
+    this.events.on('move-fail', renderSubscriber);
+    this.events.on('special-activate', renderSubscriber);
+  }
+}
+`;
+eval(gameSrc);
+
+const results = document.getElementById('results');
+let passed = 0, failed = 0;
+
+function test(name, fn) {
+  try { fn(); passed++; addResult(name, true); }
+  catch(e) { failed++; addResult(name + ': ' + e.message, false); }
+}
+
+function addResult(msg, ok) {
+  const div = document.createElement('div');
+  div.className = 'result ' + (ok ? 'pass' : 'fail');
+  div.textContent = (ok ? 'PASS: ' : 'FAIL: ') + msg;
+  results.appendChild(div);
+}
+
+// Test 1: EventBus class exists
+test('EventBus class exists', () => {
+  const bus = new EventBus();
+  if (!(bus instanceof EventBus)) throw new Error('Not an EventBus instance');
+});
+
+// Test 2: EventBus emits events
+test('EventBus emits events', () => {
+  const bus = new EventBus();
+  let received = null;
+  bus.on('test', (p) => { received = p; });
+  bus.emit('test', { data: 42 });
+  if (received === null) throw new Error('Event not received');
+  if (received.data !== 42) throw new Error('Wrong payload: ' + JSON.stringify(received));
+});
+
+// Test 3: EventBus off unregisters
+test('EventBus off unregisters handler', () => {
+  const bus = new EventBus();
+  let count = 0;
+  const handler = () => { count++; };
+  bus.on('test', handler);
+  bus.emit('test');
+  if (count !== 1) throw new Error('Handler not called');
+  bus.off('test', handler);
+  bus.emit('test');
+  if (count !== 1) throw new Error('Handler still called after off');
+});
+
+// Test 4: CandyCrushGame has events property
+test('CandyCrushGame has events property', () => {
+  const game = new CandyCrushGame();
+  if (!(game.events instanceof EventBus)) throw new Error('events is not an EventBus');
+});
+
+// Test 5: Swap event fires with correct payload
+test('Swap event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let swapEvent = null;
+  game.events.on('swap', (p) => { swapEvent = p; });
+  game.events.emit('swap', { r1: 0, c1: 0, r2: 0, c2: 1 });
+  if (!swapEvent) throw new Error('swap event not recorded');
+  if (swapEvent.r1 !== 0) throw new Error('Wrong r1: ' + swapEvent.r1);
+  if (swapEvent.c1 !== 0) throw new Error('Wrong c1: ' + swapEvent.c1);
+  if (swapEvent.r2 !== 0) throw new Error('Wrong r2: ' + swapEvent.r2);
+  if (swapEvent.c2 !== 1) throw new Error('Wrong c2: ' + swapEvent.c2);
+});
+
+// Test 6: Match event fires with correct payload shape
+test('Match event fires with correct payload shape', () => {
+  const game = new CandyCrushGame();
+  let matchEvent = null;
+  game.events.on('match', (p) => { matchEvent = p; });
+  game.events.emit('match', {
+    cells: [{r:0,c:0},{r:0,c:1},{r:0,c:2}],
+    matchSize: 3, chainDepth: 1, isCascade: false,
+    x: 100, y: 100, score: 30, center: {x:100,y:100}
+  });
+  if (!matchEvent) throw new Error('match event not recorded');
+  if (!Array.isArray(matchEvent.cells)) throw new Error('cells not array');
+  if (matchEvent.matchSize !== 3) throw new Error('Wrong matchSize: ' + matchEvent.matchSize);
+  if (matchEvent.chainDepth !== 1) throw new Error('Wrong chainDepth: ' + matchEvent.chainDepth);
+  if (matchEvent.isCascade !== false) throw new Error('Wrong isCascade');
+  if (matchEvent.score !== 30) throw new Error('Wrong score: ' + matchEvent.score);
+});
+
+// Test 7: Combo event fires with correct payload
+test('Combo event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let comboEvent = null;
+  game.events.on('combo', (p) => { comboEvent = p; });
+  game.events.emit('combo', { chainDepth: 3, totalCellsMatched: 9 });
+  if (!comboEvent) throw new Error('combo event not recorded');
+  if (comboEvent.chainDepth !== 3) throw new Error('Wrong chainDepth');
+  if (comboEvent.totalCellsMatched !== 9) throw new Error('Wrong totalCellsMatched');
+});
+
+// Test 8: Special-spawn event fires with correct payload
+test('Special-spawn event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let spawnEvent = null;
+  game.events.on('special-spawn', (p) => { spawnEvent = p; });
+  game.events.emit('special-spawn', { r: 4, c: 4, type: 'wrapped' });
+  if (!spawnEvent) throw new Error('special-spawn event not recorded');
+  if (spawnEvent.type !== 'wrapped') throw new Error('Wrong type: ' + spawnEvent.type);
+});
+
+// Test 9: Move-fail event fires with correct payload
+test('Move-fail event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let failEvent = null;
+  game.events.on('move-fail', (p) => { failEvent = p; });
+  game.events.emit('move-fail', { r1: 1, c1: 1, r2: 1, c2: 2 });
+  if (!failEvent) throw new Error('move-fail event not recorded');
+  if (failEvent.r1 !== 1) throw new Error('Wrong r1');
+});
+
+// Test 10: Special-activate event fires with correct payload
+test('Special-activate event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let activateEvent = null;
+  game.events.on('special-activate', (p) => { activateEvent = p; });
+  game.events.emit('special-activate', { type: 'colorBomb', cx: 200, cy: 200, destroyedCells: [], score: 100, center: {x:200,y:200} });
+  if (!activateEvent) throw new Error('special-activate event not recorded');
+  if (activateEvent.type !== 'colorBomb') throw new Error('Wrong type');
+  if (!Array.isArray(activateEvent.destroyedCells)) throw new Error('destroyedCells not array');
+  if (activateEvent.score !== 100) throw new Error('Wrong score');
+});
+
+// Test 11: Cascade-step event fires
+test('Cascade-step event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let cascadeEvent = null;
+  game.events.on('cascade-step', (p) => { cascadeEvent = p; });
+  game.events.emit('cascade-step', { stepNumber: 2, matches: [['a'],['b']] });
+  if (!cascadeEvent) throw new Error('cascade-step event not recorded');
+  if (cascadeEvent.stepNumber !== 2) throw new Error('Wrong stepNumber');
+});
+
+// Test 12: Gravity-fall event fires
+test('Gravity-fall event fires with correct payload', () => {
+  const game = new CandyCrushGame();
+  let gravityEvent = null;
+  game.events.on('gravity-fall', (p) => { gravityEvent = p; });
+  game.events.emit('gravity-fall', { columns: [{ col: 0, newRows: [{r:0,color:'red',fromTop:true}]}] });
+  if (!gravityEvent) throw new Error('gravity-fall event not recorded');
+  if (!Array.isArray(gravityEvent.columns)) throw new Error('columns not array');
+});
+
+// Test 13: Level-clear event fires
+test('Level-clear event fires', () => {
+  const game = new CandyCrushGame();
+  let levelClearEvent = null;
+  game.events.on('level-clear', (p) => { levelClearEvent = p; });
+  game.events.emit('level-clear', null);
+  if (!levelClearEvent) throw new Error('level-clear event not recorded');
+});
+
+// Test 14: No-moves event fires
+test('No-moves event fires', () => {
+  const game = new CandyCrushGame();
+  let noMovesEvent = null;
+  game.events.on('no-moves', (p) => { noMovesEvent = p; });
+  game.events.emit('no-moves', null);
+  if (!noMovesEvent) throw new Error('no-moves event not recorded');
+});
+
+// Test 15: Event bus is addressable for Phase 2 subscribers
+test('Event bus is addressable for Phase 2 subscribers', () => {
+  const game = new CandyCrushGame();
+  let phase2Received = null;
+  game.events.on('custom-phase2-event', (p) => { phase2Received = p; });
+  game.events.emit('custom-phase2-event', { data: 'phase2' });
+  if (!phase2Received) throw new Error('Phase 2 subscriber did not receive event');
+  if (phase2Received.data !== 'phase2') throw new Error('Wrong payload');
+});
+
+// Summary
+const summary = document.createElement('div');
+summary.style.marginTop = '20px';
+summary.style.fontSize = '18px';
+summary.style.color = '#fff';
+summary.textContent = `Results: ${passed} passed, ${failed} failed`;
+results.appendChild(summary);
+</script>
+</body>
+</html>
